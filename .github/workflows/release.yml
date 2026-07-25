@@ -1,0 +1,72 @@
+name: Release
+
+# Publishing is driven by tags: push `v0.1.0` and this builds, tests and
+# publishes the packages at that commit. `workflow_dispatch` allows a manual
+# re-run without moving the tag.
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Pack only — do not publish'
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+  id-token: write # npm provenance
+
+jobs:
+  publish:
+    name: Publish to npm
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: 'pnpm'
+          registry-url: 'https://registry.npmjs.org'
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build
+        run: pnpm build
+
+      # A broken release is worse than a late one — the same gate CI uses.
+      - name: Test
+        run: pnpm test
+
+      - name: Verify the tag matches the package version
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: |
+          TAG="${GITHUB_REF_NAME#v}"
+          PKG=$(node -p "require('./packages/cli/package.json').version")
+          if [ "$TAG" != "$PKG" ]; then
+            echo "::error::Tag $GITHUB_REF_NAME does not match package version $PKG"
+            exit 1
+          fi
+
+      # `pnpm pack` has no recursive mode, so the dry run goes through publish,
+      # which also validates access and the rewritten workspace dependency.
+      - name: Publish (dry run)
+        if: github.event_name == 'workflow_dispatch' && inputs.dry_run
+        run: pnpm -r --filter '!@contextpilot/dashboard' publish --access public --no-git-checks --dry-run
+
+      # `pnpm publish` rewrites the `workspace:*` dependency on @contextpilot/core
+      # into the real version range; `npm publish` would ship it verbatim and
+      # every install would fail.
+      - name: Publish
+        if: github.event_name == 'push' || !inputs.dry_run
+        run: pnpm -r --filter '!@contextpilot/dashboard' publish --access public --no-git-checks
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
