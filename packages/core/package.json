@@ -12,6 +12,8 @@
     }
   },
   "files": [
+    "LICENSE",
+    "README.md",
     "dist"
   ],
   "scripts": {
@@ -25,5 +27,28 @@
     "@types/node": "^20.0.0",
     "typescript": "^5.5.0",
     "vitest": "^2.0.0"
-  }
+  },
+  "license": "MIT",
+  "author": "Naman Goyal",
+  "bugs": {
+    "url": "https://github.com/namangoyal3/contextpilot/issues"
+  },
+  "homepage": "https://github.com/namangoyal3/contextpilot#readme",
+  "publishConfig": {
+    "access": "public"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/namangoyal3/contextpilot.git",
+    "directory": "packages/core"
+  },
+  "keywords": [
+    "ai",
+    "context",
+    "claude-code",
+    "cursor",
+    "claude.md",
+    "cursorrules",
+    "codebase-analysis"
+  ]
 }
