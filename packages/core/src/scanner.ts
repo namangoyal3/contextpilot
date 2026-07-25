@@ -130,7 +130,12 @@ export async function scanProject(rootDir: string): Promise<DetectedProject> {
   const languages = await detectLanguages(absRoot);
 
   // Parse manifest files
-  const manifest = parseManifest(absRoot);
+  const rootManifest = parseManifest(absRoot);
+
+  // In a monorepo the root manifest usually holds only the build tooling, so
+  // detecting from it alone reports "no frameworks" for a workspace whose
+  // packages are full of them. Merge the members' dependencies in.
+  const manifest = mergeWorkspaceManifests(absRoot, rootManifest);
 
   // Detect frameworks from dependencies and config files
   const frameworks = detectFrameworks(manifest, absRoot);
@@ -293,6 +298,99 @@ function parseManifest(rootDir: string): Manifest {
   }
 
   return manifest;
+}
+
+/**
+ * Workspace globs declared by pnpm-workspace.yaml or a `workspaces` field.
+ * Only the common single-`*` directory form is understood — enough for
+ * `packages/*` layouts without pulling in a glob dependency.
+ */
+function workspaceGlobs(rootDir: string, manifest: Manifest): string[] {
+  const globs: string[] = [];
+
+  const declared = manifest.workspaces;
+  if (Array.isArray(declared)) {
+    globs.push(...declared.filter((g): g is string => typeof g === 'string'));
+  } else if (
+    declared &&
+    typeof declared === 'object' &&
+    Array.isArray((declared as { packages?: unknown }).packages)
+  ) {
+    globs.push(
+      ...((declared as { packages: unknown[] }).packages.filter(
+        g => typeof g === 'string'
+      ) as string[])
+    );
+  }
+
+  const wsPath = join(rootDir, 'pnpm-workspace.yaml');
+  if (existsSync(wsPath)) {
+    try {
+      // A minimal reader for the `packages:` list — a YAML parser would be a
+      // new runtime dependency for two lines of config.
+      let inPackages = false;
+      for (const raw of readFileSync(wsPath, 'utf-8').split('\n')) {
+        const line = raw.replace(/#.*$/, '').trimEnd();
+        if (/^packages:\s*$/.test(line)) {
+          inPackages = true;
+          continue;
+        }
+        if (inPackages) {
+          const item = /^\s*-\s*['"]?([^'"]+?)['"]?\s*$/.exec(line);
+          if (item) globs.push(item[1]);
+          else if (line.trim() !== '') inPackages = false;
+        }
+      }
+    } catch {
+      /* unreadable — treat as a single-package repo */
+    }
+  }
+
+  return [...new Set(globs)];
+}
+
+/** Root manifest plus the dependencies of every workspace member. */
+function mergeWorkspaceManifests(rootDir: string, root: Manifest): Manifest {
+  const globs = workspaceGlobs(rootDir, root);
+  if (globs.length === 0) return root;
+
+  const merged: Manifest = {
+    ...root,
+    dependencies: { ...root.dependencies },
+    devDependencies: { ...root.devDependencies },
+    scripts: { ...root.scripts },
+  };
+
+  for (const glob of globs) {
+    // Support `dir/*` and a literal directory path; anything else is skipped.
+    const starIndex = glob.indexOf('*');
+    const memberDirs: string[] = [];
+    if (starIndex === -1) {
+      memberDirs.push(join(rootDir, glob));
+    } else {
+      const parent = join(rootDir, glob.slice(0, starIndex));
+      for (const entry of safeReaddir(parent)) {
+        if (isDirectory(join(parent, entry))) memberDirs.push(join(parent, entry));
+      }
+    }
+
+    for (const dir of memberDirs) {
+      const member = parseManifest(dir);
+      // Workspace links (`workspace:*`) point at sibling packages, not real
+      // third-party deps, so they must not register as frameworks.
+      for (const [name, version] of Object.entries(member.dependencies || {})) {
+        if (!String(version).startsWith('workspace:')) merged.dependencies![name] ??= version;
+      }
+      for (const [name, version] of Object.entries(member.devDependencies || {})) {
+        if (!String(version).startsWith('workspace:')) merged.devDependencies![name] ??= version;
+      }
+      for (const [name, script] of Object.entries(member.scripts || {})) {
+        merged.scripts![name] ??= script;
+      }
+    }
+  }
+
+  return merged;
 }
 
 function detectFrameworks(manifest: Manifest, rootDir?: string): Framework[] {

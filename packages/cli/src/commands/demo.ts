@@ -126,7 +126,7 @@ export function registerDemoCommand(program: Command): void {
             },
             null,
             2
-          ),
+          ) + '\n',
           'utf-8'
         );
 

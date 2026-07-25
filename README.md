@@ -70,20 +70,32 @@ When you use Claude Code, Cursor, or Cline without good context files, they:
 git clone https://github.com/namangoyal3/contextpilot.git
 cd contextpilot
 pnpm install && pnpm build
-npm link packages/cli
 
-# 2. Go to your project and generate context
+# 2. Put `ctx` on your PATH (run `pnpm setup` once if you never have)
+pnpm --filter @contextpilot/cli link --global
+
+# 3. Go to your project and generate context
 cd your-project
 ctx init
 
-# 3. Analyze your context quality
+# 4. Analyze your context quality
 ctx analyze
 
-# 4. (Optional) Watch for changes
+# 5. (Optional) Watch for changes
 ctx watch
 ```
 
+Prefer not to link it globally? Run the built entrypoint directly — it needs no
+setup:
+
+```bash
+node /path/to/contextpilot/packages/cli/dist/index.js init
+```
+
 **That's it.** Your AI coding tools will immediately perform better.
+
+Existing `CLAUDE.md` and `.cursorrules` files are never overwritten unless you
+pass `--force`.
 
 ---
 
@@ -143,13 +155,17 @@ Built-in templates for popular stacks:
 
 ### 🔌 **Tool Integrations**
 
-| Tool | File Generated | Format |
-|------|---------------|--------|
-| Claude Code | `CLAUDE.md` | Markdown |
-| Cursor | `.cursorrules` | Markdown |
-| Cline | `.clinerules` | Markdown |
-| Aider | `CONVENTIONS.md` | Markdown |
-| Custom | Configurable | Any |
+| Tool | File | Format | `ctx init` | `ctx analyze` |
+|------|------|--------|:----------:|:-------------:|
+| Claude Code | `CLAUDE.md` | Markdown document | ✅ | ✅ |
+| Cursor | `.cursorrules` | Flat imperative rules | ✅ | ✅ |
+| Cursor | `.cursor/rules/*.mdc` | Rule files | — | ✅ |
+| Cline | `.clinerules` | Markdown | — | ✅ |
+| Aider | `.aider.conf.yml` | YAML | — | ✅ |
+| Other | `AGENTS.md`, `CONVENTIONS.md`, `.github/copilot-instructions.md` | Markdown | — | ✅ |
+
+`ctx init` generates the two files marked above. Every listed file is picked up
+and scored by `ctx analyze`.
 
 ---
 
@@ -203,7 +219,7 @@ contextpilot/
 pnpm install          # Install dependencies
 pnpm build            # Build all packages
 pnpm dev              # Watch mode for development
-npm link packages/cli # Link CLI globally
+pnpm --filter @contextpilot/cli link --global  # run `pnpm setup` once if needed
 ```
 
 ---

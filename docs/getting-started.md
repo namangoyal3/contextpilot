@@ -22,7 +22,7 @@ ContextPilot solves this by generating **comprehensive, project-specific context
 git clone https://github.com/namangoyal3/contextpilot.git
 cd contextpilot
 pnpm install && pnpm build
-npm link packages/cli
+pnpm --filter @contextpilot/cli link --global  # run `pnpm setup` once if needed
 ```
 
 ### 2. Generate Context

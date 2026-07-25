@@ -127,6 +127,57 @@ describe('language detection', () => {
   });
 });
 
+describe('workspace awareness', () => {
+  it('detects frameworks declared by workspace members', async () => {
+    // A monorepo root usually carries only build tooling, so scanning it alone
+    // reported "no frameworks" for a workspace full of them.
+    file('package.json', JSON.stringify({ name: 'mono', devDependencies: { turbo: '^2.0.0' } }));
+    file('pnpm-workspace.yaml', "packages:\n  - 'packages/*'\n");
+    file(
+      'packages/web/package.json',
+      JSON.stringify({ name: 'web', dependencies: { react: '^18.3.1' } })
+    );
+    file(
+      'packages/api/package.json',
+      JSON.stringify({ name: 'api', devDependencies: { vitest: '^2.0.0' } })
+    );
+
+    const project = await scanProject(root);
+    const names = project.frameworks.map(f => f.name);
+    expect(names).toContain('React');
+    expect(names).toContain('Vitest');
+    expect(project.testFramework).toBe('Vitest');
+  });
+
+  it('reads workspace globs from the npm `workspaces` field too', async () => {
+    file('package.json', JSON.stringify({ name: 'mono', workspaces: ['packages/*'] }));
+    file(
+      'packages/web/package.json',
+      JSON.stringify({ name: 'web', dependencies: { vue: '^3.0.0' } })
+    );
+
+    const project = await scanProject(root);
+    expect(project.frameworks.map(f => f.name)).toContain('Vue');
+  });
+
+  it('does not treat workspace links as third-party dependencies', async () => {
+    file('package.json', JSON.stringify({ name: 'mono', workspaces: ['packages/*'] }));
+    file(
+      'packages/cli/package.json',
+      JSON.stringify({ name: 'cli', dependencies: { react: 'workspace:*' } })
+    );
+
+    const project = await scanProject(root);
+    expect(project.frameworks.map(f => f.name)).not.toContain('React');
+  });
+
+  it('leaves a single-package project untouched', async () => {
+    file('package.json', JSON.stringify({ name: 'solo', dependencies: { react: '^18.3.1' } }));
+    const project = await scanProject(root);
+    expect(project.frameworks.map(f => f.name)).toEqual(['React']);
+  });
+});
+
 describe('structure analysis', () => {
   it('records source directories relative to the project root', async () => {
     // A bare `components` is ambiguous once both src/ and app/ exist.
