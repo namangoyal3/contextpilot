@@ -2,7 +2,7 @@
   "name": "contextpilot",
   "version": "0.1.0",
   "private": true,
-  "description": "🧠 AI Context Management Platform — Generate, optimize, and sync context for Claude Code, Cursor, Cline, and every AI coding tool",
+  "description": "\ud83e\udde0 AI Context Management Platform \u2014 Generate, optimize, and sync context for Claude Code, Cursor, Cline, and every AI coding tool",
   "keywords": [
     "ai",
     "context",
@@ -25,16 +25,14 @@
     "url": "https://github.com/namangoyal3/contextpilot/issues"
   },
   "homepage": "https://github.com/namangoyal3/contextpilot#readme",
-  "workspaces": [
-    "packages/*"
-  ],
   "scripts": {
     "build": "turbo run build",
     "dev": "turbo run dev",
     "test": "turbo run test",
     "lint": "turbo run lint",
     "clean": "turbo run clean",
-    "format": "prettier --write 'packages/*/src/**/*.ts' 'packages/*/src/**/*.tsx'"
+    "format": "prettier --write 'packages/*/src/**/*.ts' 'packages/*/src/**/*.tsx'",
+    "format:check": "prettier --check \"packages/*/src/**/*.{ts,tsx}\""
   },
   "devDependencies": {
     "prettier": "^3.2.0",

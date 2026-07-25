@@ -5,10 +5,14 @@
       "TypeScript",
       "CSS"
     ],
-    "frameworks": [],
+    "frameworks": [
+      "React",
+      "Vitest",
+      "Vite"
+    ],
     "packageManager": "pnpm"
   },
-  "coverageScore": 30,
+  "coverageScore": 70,
   "sections": [
     {
       "title": "Project Overview",
@@ -51,13 +55,7 @@
       "category": "missing",
       "message": "No linter configured",
       "details": "Add ESLint or Biome to maintain code quality standards."
-    },
-    {
-      "severity": "low",
-      "category": "missing",
-      "message": "No formatter configured",
-      "details": "Add Prettier or Biome for consistent code formatting."
     }
   ],
-  "generatedAt": "2026-07-19T18:51:38.322Z"
+  "generatedAt": "2026-07-25T01:02:08.686Z"
 }

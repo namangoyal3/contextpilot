@@ -11,16 +11,18 @@ jobs:
     name: Quality Checks
     runs-on: ubuntu-latest
     strategy:
+      fail-fast: false
       matrix:
         node-version: [18, 20, 22]
 
     steps:
       - uses: actions/checkout@v4
 
+      # No `version:` here — the root package.json `packageManager` field is the
+      # single source of truth. Specifying both makes the action fail outright
+      # with "Multiple versions of pnpm specified".
       - name: Setup pnpm
         uses: pnpm/action-setup@v4
-        with:
-          version: 9
 
       - name: Setup Node.js ${{ matrix.node-version }}
         uses: actions/setup-node@v4
@@ -34,9 +36,10 @@ jobs:
       - name: Build all packages
         run: pnpm build
 
+      # Tests gate the build: masking failures with continue-on-error meant a
+      # red suite still reported success.
       - name: Run tests
         run: pnpm test
-        continue-on-error: true
 
   context-self-test:
     name: Self-Test (ContextPilot on itself)
@@ -48,8 +51,6 @@ jobs:
 
       - name: Setup pnpm
         uses: pnpm/action-setup@v4
-        with:
-          version: 9
 
       - name: Setup Node.js 22
         uses: actions/setup-node@v4
@@ -62,13 +63,15 @@ jobs:
           pnpm install --frozen-lockfile
           pnpm build
 
-      - name: Link CLI
-        run: npm link packages/cli
-
+      # `npm link` cannot resolve `workspace:*` dependencies in a pnpm
+      # workspace; run the built entrypoint directly instead.
       - name: Run ctx init (self-demonstration)
         run: |
-          ctx init . --dry-run --json > context-report.json
+          node packages/cli/dist/index.js init . --dry-run --json > context-report.json
           cat context-report.json
+
+      - name: Verify the report is valid JSON
+        run: node -e "JSON.parse(require('fs').readFileSync('context-report.json','utf8'))"
 
       - name: Upload context report
         uses: actions/upload-artifact@v4

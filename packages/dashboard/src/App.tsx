@@ -53,23 +53,83 @@ const DEMO_PROJECT: ProjectInfo = {
 };
 
 const DEMO_SECTIONS: ContextSection[] = [
-  { icon: '📋', title: 'Project Overview', content: 'Full-stack Next.js application with TypeScript and Tailwind CSS', present: true, score: 95 },
-  { icon: '🛠️', title: 'Tech Stack', content: 'Next.js 15, React 19, TypeScript 5.5, Tailwind CSS, Prisma, PostgreSQL', present: true, score: 90 },
-  { icon: '💻', title: 'Commands', content: 'dev, build, start, test, lint, typecheck, format', present: true, score: 88 },
-  { icon: '🏛️', title: 'Architecture', content: 'App Router, Server Components, API routes, component library, utilities', present: true, score: 85 },
-  { icon: '📐', title: 'Conventions', content: 'Functional components, named exports, co-located tests, strict TypeScript', present: true, score: 80 },
-  { icon: '🛡️', title: 'Guardrails', content: 'No `any`, no new deps without approval, no inline styles', present: true, score: 92 },
-  { icon: '📚', title: 'References', content: 'API docs, component guidelines, data fetching patterns', present: false, score: 30 },
+  {
+    icon: '📋',
+    title: 'Project Overview',
+    content: 'Full-stack Next.js application with TypeScript and Tailwind CSS',
+    present: true,
+    score: 95,
+  },
+  {
+    icon: '🛠️',
+    title: 'Tech Stack',
+    content: 'Next.js 15, React 19, TypeScript 5.5, Tailwind CSS, Prisma, PostgreSQL',
+    present: true,
+    score: 90,
+  },
+  {
+    icon: '💻',
+    title: 'Commands',
+    content: 'dev, build, start, test, lint, typecheck, format',
+    present: true,
+    score: 88,
+  },
+  {
+    icon: '🏛️',
+    title: 'Architecture',
+    content: 'App Router, Server Components, API routes, component library, utilities',
+    present: true,
+    score: 85,
+  },
+  {
+    icon: '📐',
+    title: 'Conventions',
+    content: 'Functional components, named exports, co-located tests, strict TypeScript',
+    present: true,
+    score: 80,
+  },
+  {
+    icon: '🛡️',
+    title: 'Guardrails',
+    content: 'No `any`, no new deps without approval, no inline styles',
+    present: true,
+    score: 92,
+  },
+  {
+    icon: '📚',
+    title: 'References',
+    content: 'API docs, component guidelines, data fetching patterns',
+    present: false,
+    score: 30,
+  },
 ];
 
 const DEMO_SUGGESTIONS: Suggestion[] = [
-  { icon: '📚', severity: 'medium', message: 'Add References section', detail: 'Link to your API documentation and coding guidelines for deeper context.' },
-  { icon: '📏', severity: 'low', message: 'Consider splitting long file', detail: 'Your CLAUDE.md is 180 lines. Consider progressive disclosure with `@imports`.' },
+  {
+    icon: '📚',
+    severity: 'medium',
+    message: 'Add References section',
+    detail: 'Link to your API documentation and coding guidelines for deeper context.',
+  },
+  {
+    icon: '📏',
+    severity: 'low',
+    message: 'Consider splitting long file',
+    detail: 'Your CLAUDE.md is 180 lines. Consider progressive disclosure with `@imports`.',
+  },
 ];
 
 // ─── Components ─────────────────────────────────────────────────────────────
 
-function ScoreRing({ score, size = 120, strokeWidth = 8 }: { score: number; size?: number; strokeWidth?: number }) {
+function ScoreRing({
+  score,
+  size = 120,
+  strokeWidth = 8,
+}: {
+  score: number;
+  size?: number;
+  strokeWidth?: number;
+}) {
   const radius = (size - strokeWidth) / 2;
   const circumference = 2 * Math.PI * radius;
   const offset = circumference - (score / 100) * circumference;
@@ -114,7 +174,9 @@ function CoverageBar({ label, covered, total }: { label: string; covered: number
     <div className="coverage-bar">
       <div className="coverage-label">
         <span>{label}</span>
-        <span>{covered}/{total}</span>
+        <span>
+          {covered}/{total}
+        </span>
       </div>
       <div className="bar-track">
         <div className="bar-fill" style={{ width: `${pct}%` }} />
@@ -138,13 +200,21 @@ function ProjectCard({ project }: { project: ProjectInfo }) {
         <div className="detail-row">
           <span className="detail-label">Languages</span>
           <div className="detail-tags">
-            {project.languages.map(l => <span key={l} className="tag tag-lang">{l}</span>)}
+            {project.languages.map(l => (
+              <span key={l} className="tag tag-lang">
+                {l}
+              </span>
+            ))}
           </div>
         </div>
         <div className="detail-row">
           <span className="detail-label">Frameworks</span>
           <div className="detail-tags">
-            {project.frameworks.map(f => <span key={f} className="tag tag-fw">{f}</span>)}
+            {project.frameworks.map(f => (
+              <span key={f} className="tag tag-fw">
+                {f}
+              </span>
+            ))}
           </div>
         </div>
         <div className="detail-row">
@@ -177,7 +247,9 @@ function SectionCard({ section }: { section: ContextSection }) {
           <span className="section-preview">{section.content}</span>
         </div>
         <div className="section-score">
-          <span className={`score-badge ${section.score >= 70 ? 'good' : section.score >= 40 ? 'ok' : 'bad'}`}>
+          <span
+            className={`score-badge ${section.score >= 70 ? 'good' : section.score >= 40 ? 'ok' : 'bad'}`}
+          >
             {section.score}%
           </span>
           {!section.present && <span className="missing-badge">Missing</span>}
@@ -188,11 +260,10 @@ function SectionCard({ section }: { section: ContextSection }) {
 }
 
 function ContextPreview({ sections }: { sections: ContextSection[] }) {
-  const content = `# My Awesome App\n\n> Auto-generated by ContextPilot\n\n${
-    sections.filter(s => s.present).map(s => 
-      `## ${s.icon} ${s.title}\n${s.content}`
-    ).join('\n\n')
-  }`;
+  const content = `# My Awesome App\n\n> Auto-generated by ContextPilot\n\n${sections
+    .filter(s => s.present)
+    .map(s => `## ${s.icon} ${s.title}\n${s.content}`)
+    .join('\n\n')}`;
 
   return (
     <div className="card preview-card">
@@ -219,7 +290,10 @@ function SuggestionCard({ suggestion }: { suggestion: Suggestion }) {
       <div className="suggestion-body">
         <div className="suggestion-header">
           <span className="suggestion-msg">{suggestion.message}</span>
-          <span className="suggestion-severity" style={{ color: severityColors[suggestion.severity] }}>
+          <span
+            className="suggestion-severity"
+            style={{ color: severityColors[suggestion.severity] }}
+          >
             {suggestion.severity}
           </span>
         </div>
@@ -305,7 +379,9 @@ export default function App() {
             <span className="status-dot" />
             <span>Project Scanned</span>
           </div>
-          <button className="btn btn-primary" onClick={() => {}}>↻ Rescan</button>
+          <button className="btn btn-primary" onClick={() => {}}>
+            ↻ Rescan
+          </button>
         </div>
       </header>
 
@@ -320,7 +396,9 @@ export default function App() {
             </div>
           </div>
           <div className="metric-card">
-            <div className="metric-value">{coverageCount}/{totalSections}</div>
+            <div className="metric-value">
+              {coverageCount}/{totalSections}
+            </div>
             <div className="metric-label">Sections Covered</div>
             <CoverageBar label="" covered={coverageCount} total={totalSections} />
           </div>
@@ -328,35 +406,58 @@ export default function App() {
             <div className="metric-value">{project.frameworks.length}</div>
             <div className="metric-label">Frameworks</div>
             <div className="metric-tags">
-              {project.frameworks.map(f => <span key={f} className="tag tag-fw">{f}</span>)}
+              {project.frameworks.map(f => (
+                <span key={f} className="tag tag-fw">
+                  {f}
+                </span>
+              ))}
             </div>
           </div>
           <div className="metric-card">
             <div className="metric-value">{project.languages.length}</div>
             <div className="metric-label">Languages</div>
             <div className="metric-tags">
-              {project.languages.map(l => <span key={l} className="tag tag-lang">{l}</span>)}
+              {project.languages.map(l => (
+                <span key={l} className="tag tag-lang">
+                  {l}
+                </span>
+              ))}
             </div>
           </div>
         </section>
 
         {/* Tab Bar */}
         <div className="tab-bar">
-          <button className={`tab ${activeView === 'overview' ? 'active' : ''}`} onClick={() => setActiveView('overview')}>
+          <button
+            className={`tab ${activeView === 'overview' ? 'active' : ''}`}
+            onClick={() => setActiveView('overview')}
+          >
             📊 Overview
           </button>
-          <button className={`tab ${activeView === 'preview' ? 'active' : ''}`} onClick={() => setActiveView('preview')}>
+          <button
+            className={`tab ${activeView === 'preview' ? 'active' : ''}`}
+            onClick={() => setActiveView('preview')}
+          >
             👁️ Preview
           </button>
-          <button className={`tab ${activeView === 'suggestions' ? 'active' : ''}`} onClick={() => setActiveView('suggestions')}>
+          <button
+            className={`tab ${activeView === 'suggestions' ? 'active' : ''}`}
+            onClick={() => setActiveView('suggestions')}
+          >
             💡 Suggestions ({suggestions.length})
           </button>
           <div className="tab-spacer" />
           <div className="format-tabs">
-            <button className={`format-tab ${selectedTab === 'claude' ? 'active' : ''}`} onClick={() => setSelectedTab('claude')}>
+            <button
+              className={`format-tab ${selectedTab === 'claude' ? 'active' : ''}`}
+              onClick={() => setSelectedTab('claude')}
+            >
               CLAUDE.md
             </button>
-            <button className={`format-tab ${selectedTab === 'cursor' ? 'active' : ''}`} onClick={() => setSelectedTab('cursor')}>
+            <button
+              className={`format-tab ${selectedTab === 'cursor' ? 'active' : ''}`}
+              onClick={() => setSelectedTab('cursor')}
+            >
               .cursorrules
             </button>
           </div>
@@ -368,7 +469,9 @@ export default function App() {
             <>
               <ProjectCard project={project} />
               <div className="sections-list">
-                {sections.map(s => <SectionCard key={s.title} section={s} />)}
+                {sections.map(s => (
+                  <SectionCard key={s.title} section={s} />
+                ))}
               </div>
             </>
           )}
@@ -385,7 +488,9 @@ export default function App() {
                 <h3>💡 Improvement Suggestions</h3>
                 <p>These recommendations will help your AI tools understand your project better.</p>
               </div>
-              {suggestions.map((s, i) => <SuggestionCard key={i} suggestion={s} />)}
+              {suggestions.map((s, i) => (
+                <SuggestionCard key={i} suggestion={s} />
+              ))}
               {suggestions.length === 0 && (
                 <div className="card empty-state">
                   <span className="empty-icon">🎉</span>
@@ -427,8 +532,16 @@ export default function App() {
 
       <footer className="footer">
         <span>ContextPilot v0.1.0</span>
-        <a href="https://github.com/namangoyal3/contextpilot" target="_blank" rel="noopener noreferrer">GitHub</a>
-        <a href="https://modelcontextprotocol.io" target="_blank" rel="noopener noreferrer">MCP Spec</a>
+        <a
+          href="https://github.com/namangoyal3/contextpilot"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          GitHub
+        </a>
+        <a href="https://modelcontextprotocol.io" target="_blank" rel="noopener noreferrer">
+          MCP Spec
+        </a>
       </footer>
     </div>
   );
