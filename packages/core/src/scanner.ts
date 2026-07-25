@@ -3,9 +3,24 @@ import { join, relative, basename, resolve, extname } from 'path';
 import type { DetectedProject, Language, Framework, ProjectStructure } from './types.js';
 
 const IGNORED_DIRS = new Set([
-  'node_modules', '.git', 'dist', 'build', '.next', '.turbo',
-  'coverage', '.cache', '.vscode', '.idea', '__pycache__',
-  '.venv', 'venv', 'env', '.env', 'target', 'bin', 'obj',
+  'node_modules',
+  '.git',
+  'dist',
+  'build',
+  '.next',
+  '.turbo',
+  'coverage',
+  '.cache',
+  '.vscode',
+  '.idea',
+  '__pycache__',
+  '.venv',
+  'venv',
+  'env',
+  '.env',
+  'target',
+  'bin',
+  'obj',
 ]);
 
 // ─── Framework Detection Heuristics ──────────────────────────────────────────
@@ -20,7 +35,13 @@ interface FrameworkDetector {
 
 const FRAMEWORK_DETECTORS: FrameworkDetector[] = [
   // Frontend
-  { name: 'Next.js', type: 'fullstack', deps: ['next'], files: ['next.config.js', 'next.config.ts', 'next.config.mjs'], priority: 90 },
+  {
+    name: 'Next.js',
+    type: 'fullstack',
+    deps: ['next'],
+    files: ['next.config.js', 'next.config.ts', 'next.config.mjs'],
+    priority: 90,
+  },
   { name: 'React', type: 'frontend', deps: ['react', 'react-dom'], priority: 50 },
   { name: 'Vue', type: 'frontend', deps: ['vue'], priority: 50 },
   { name: 'Nuxt', type: 'fullstack', deps: ['nuxt'], priority: 80 },
@@ -30,8 +51,14 @@ const FRAMEWORK_DETECTORS: FrameworkDetector[] = [
   { name: 'Astro', type: 'frontend', deps: ['astro'], priority: 70 },
   { name: 'Remix', type: 'fullstack', deps: ['@remix-run/react'], priority: 70 },
   { name: 'Gatsby', type: 'frontend', deps: ['gatsby'], priority: 50 },
-  { name: 'Vite', type: 'frontend', deps: ['vite'], files: ['vite.config.ts', 'vite.config.js'], priority: 40 },
-  
+  {
+    name: 'Vite',
+    type: 'frontend',
+    deps: ['vite'],
+    files: ['vite.config.ts', 'vite.config.js'],
+    priority: 40,
+  },
+
   // Backend
   { name: 'Express', type: 'backend', deps: ['express'], priority: 50 },
   { name: 'NestJS', type: 'backend', deps: ['@nestjs/core'], priority: 60 },
@@ -41,13 +68,19 @@ const FRAMEWORK_DETECTORS: FrameworkDetector[] = [
   { name: 'tRPC', type: 'backend', deps: ['@trpc/server'], priority: 60 },
   { name: 'Prisma', type: 'backend', deps: ['prisma', '@prisma/client'], priority: 40 },
   { name: 'Drizzle', type: 'backend', deps: ['drizzle-orm'], priority: 40 },
-  
+
   // Full-stack
   { name: 'Meteor', type: 'fullstack', deps: ['meteor'], priority: 50 },
   { name: 'Redwood', type: 'fullstack', deps: ['@redwoodjs/core'], priority: 60 },
-  
+
   // Testing
-  { name: 'Vitest', type: 'library', deps: ['vitest'], files: ['vitest.config.ts', 'vitest.config.js'], priority: 50 },
+  {
+    name: 'Vitest',
+    type: 'library',
+    deps: ['vitest'],
+    files: ['vitest.config.ts', 'vitest.config.js'],
+    priority: 50,
+  },
   { name: 'Jest', type: 'library', deps: ['jest'], priority: 40 },
   { name: 'Playwright', type: 'library', deps: ['@playwright/test'], priority: 40 },
   { name: 'Cypress', type: 'library', deps: ['cypress'], priority: 40 },
@@ -63,10 +96,18 @@ const LANGUAGE_DETECTORS: Array<{
 }> = [
   { name: 'TypeScript', extensions: ['.ts', '.tsx'], manifestFiles: ['tsconfig.json'] },
   { name: 'JavaScript', extensions: ['.js', '.jsx', '.mjs', '.cjs'], manifestFiles: [] },
-  { name: 'Python', extensions: ['.py'], manifestFiles: ['requirements.txt', 'pyproject.toml', 'Pipfile', 'setup.py'] },
+  {
+    name: 'Python',
+    extensions: ['.py'],
+    manifestFiles: ['requirements.txt', 'pyproject.toml', 'Pipfile', 'setup.py'],
+  },
   { name: 'Go', extensions: ['.go'], manifestFiles: ['go.mod', 'go.sum'] },
   { name: 'Rust', extensions: ['.rs'], manifestFiles: ['Cargo.toml'] },
-  { name: 'Java', extensions: ['.java'], manifestFiles: ['pom.xml', 'build.gradle', 'build.gradle.kts'] },
+  {
+    name: 'Java',
+    extensions: ['.java'],
+    manifestFiles: ['pom.xml', 'build.gradle', 'build.gradle.kts'],
+  },
   { name: 'Ruby', extensions: ['.rb'], manifestFiles: ['Gemfile'] },
   { name: 'PHP', extensions: ['.php'], manifestFiles: ['composer.json'] },
   { name: 'C#', extensions: ['.cs'], manifestFiles: ['*.csproj'] },
@@ -80,7 +121,7 @@ const LANGUAGE_DETECTORS: Array<{
 
 export async function scanProject(rootDir: string): Promise<DetectedProject> {
   const absRoot = resolvePath(rootDir);
-  
+
   if (!existsSync(absRoot)) {
     throw new Error(`Directory not found: ${absRoot}`);
   }
@@ -90,7 +131,7 @@ export async function scanProject(rootDir: string): Promise<DetectedProject> {
 
   // Parse manifest files
   const manifest = parseManifest(absRoot);
-  
+
   // Detect frameworks from dependencies and config files
   const frameworks = detectFrameworks(manifest, absRoot);
 
@@ -102,7 +143,9 @@ export async function scanProject(rootDir: string): Promise<DetectedProject> {
 
   // Detect build tool, test framework, linter
   const buildTool = detectBuildTool(absRoot, manifest);
-  const testFramework = frameworks.find(f => ['Vitest', 'Jest', 'Playwright', 'Cypress'].includes(f.name))?.name;
+  const testFramework = frameworks.find(f =>
+    ['Vitest', 'Jest', 'Playwright', 'Cypress'].includes(f.name)
+  )?.name;
   const linter = detectLinter(absRoot, manifest);
   const formatter = detectFormatter(absRoot, manifest);
 
@@ -164,7 +207,9 @@ async function detectLanguages(rootDir: string): Promise<Language[]> {
           fileCounts[ext].files.push(relative(rootDir, fullPath));
           if (SOURCE_EXTENSIONS.has(ext)) totalSourceFiles++;
         }
-      } catch { /* skip unreadable entry */ }
+      } catch {
+        /* skip unreadable entry */
+      }
     }
   }
 
@@ -222,7 +267,9 @@ function parseManifest(rootDir: string): Manifest {
       if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
         return parsed as Manifest;
       }
-    } catch { /* malformed package.json — fall back to directory name */ }
+    } catch {
+      /* malformed package.json — fall back to directory name */
+    }
     manifest.name = basename(rootDir);
     return manifest;
   }
@@ -329,8 +376,10 @@ function analyzeStructure(rootDir: string): ProjectStructure {
     hasSrcDir: existsSync(join(rootDir, 'src')) || existsSync(join(rootDir, 'app')),
     hasTestsDir: topLevelDirs.some(d => d.startsWith('test') || d.startsWith('__test')),
     hasDocsDir: topLevelDirs.includes('docs'),
-    hasCiConfig: existsSync(join(rootDir, '.github')) || existsSync(join(rootDir, '.gitlab-ci.yml')),
-    hasDockerConfig: existsSync(join(rootDir, 'Dockerfile')) || existsSync(join(rootDir, 'docker-compose.yml')),
+    hasCiConfig:
+      existsSync(join(rootDir, '.github')) || existsSync(join(rootDir, '.gitlab-ci.yml')),
+    hasDockerConfig:
+      existsSync(join(rootDir, 'Dockerfile')) || existsSync(join(rootDir, 'docker-compose.yml')),
     topLevelDirs,
     sourceDirs,
   };
@@ -357,7 +406,7 @@ function detectPackageManager(
 function detectBuildTool(rootDir: string, manifest: Manifest): string | undefined {
   const scripts = manifest.scripts || {};
   const scriptValues = Object.values(scripts).join(' ');
-  
+
   if (scriptValues.includes('vite')) return 'Vite';
   if (scriptValues.includes('webpack')) return 'Webpack';
   if (scriptValues.includes('esbuild')) return 'esbuild';

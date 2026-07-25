@@ -54,7 +54,10 @@ describe('framework detection', () => {
   });
 
   it('detects Prisma from either of its two packages', async () => {
-    file('package.json', JSON.stringify({ name: 'app', dependencies: { '@prisma/client': '^5.0.0' } }));
+    file(
+      'package.json',
+      JSON.stringify({ name: 'app', dependencies: { '@prisma/client': '^5.0.0' } })
+    );
     const project = await scanProject(root);
     expect(project.frameworks.map(f => f.name)).toContain('Prisma');
   });

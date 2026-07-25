@@ -20,7 +20,7 @@ const SECTION_STUBS: Record<string, { heading: string; body: string[] }> = {
   commands: {
     heading: 'Commands',
     body: [
-      '<!-- TODO: replace with this project\'s real commands. -->',
+      "<!-- TODO: replace with this project's real commands. -->",
       '- `npm run dev` — Start development',
       '- `npm run build` — Build the project',
       '- `npm test` — Run tests',
@@ -58,7 +58,9 @@ export function registerAnalyzeCommand(program: Command): void {
     .action(async (targetPath: string, opts: { json: boolean; fix: boolean }) => {
       // JSON mode must emit one parseable document and nothing else.
       const quiet = opts.json;
-      const say = (fn: () => void) => { if (!quiet) fn(); };
+      const say = (fn: () => void) => {
+        if (!quiet) fn();
+      };
 
       const resolvedPath = resolve(targetPath);
 
@@ -118,13 +120,19 @@ export function registerAnalyzeCommand(program: Command): void {
             const added = applyFixes(file.path, analysis.missingSections);
             if (added.length > 0) {
               fixed.push(file.path);
-              say(() => logger.success(`Added ${added.length} stub section(s) to ${chalk.cyan(file.path)}: ${added.join(', ')}`));
+              say(() =>
+                logger.success(
+                  `Added ${added.length} stub section(s) to ${chalk.cyan(file.path)}: ${added.join(', ')}`
+                )
+              );
             }
             // Re-analyze so the reported score reflects the file on disk.
             analysis = analyzeContextFile(file.path);
           } catch (err) {
             failures++;
-            logger.error(`Failed to fix ${file.path}: ${err instanceof Error ? err.message : 'Unknown error'}`);
+            logger.error(
+              `Failed to fix ${file.path}: ${err instanceof Error ? err.message : 'Unknown error'}`
+            );
           }
         }
 
@@ -132,11 +140,12 @@ export function registerAnalyzeCommand(program: Command): void {
         if (!opts.json) printAnalysis(file.path, analysis);
       }
 
-      const averageScore = analyses.length > 0
-        // Average over files that actually analyzed — including failures would
-        // silently drag the score down.
-        ? Math.round(analyses.reduce((sum, a) => sum + a.completenessScore, 0) / analyses.length)
-        : null;
+      const averageScore =
+        analyses.length > 0
+          ? // Average over files that actually analyzed — including failures would
+            // silently drag the score down.
+            Math.round(analyses.reduce((sum, a) => sum + a.completenessScore, 0) / analyses.length)
+          : null;
 
       if (opts.json) {
         process.stdout.write(
@@ -163,11 +172,16 @@ export function registerAnalyzeCommand(program: Command): void {
 function printAnalysis(filePath: string, analysis: ContextAnalysis): void {
   const typeColor = (() => {
     switch (analysis.toolType) {
-      case 'claude-code': return chalk.magenta;
-      case 'cursor': return chalk.green;
-      case 'cline': return chalk.blue;
-      case 'aider': return chalk.yellow;
-      default: return chalk.white;
+      case 'claude-code':
+        return chalk.magenta;
+      case 'cursor':
+        return chalk.green;
+      case 'cline':
+        return chalk.blue;
+      case 'aider':
+        return chalk.yellow;
+      default:
+        return chalk.white;
     }
   })();
   logger.raw(`  ${chalk.bold(filePath)} (${typeColor(analysis.toolType)})`);
@@ -175,7 +189,8 @@ function printAnalysis(filePath: string, analysis: ContextAnalysis): void {
   const score = analysis.completenessScore;
   const barWidth = 30;
   const filled = Math.round((score / 100) * barWidth);
-  const bar = chalk.green('█'.repeat(filled)) + chalk.gray('█'.repeat(Math.max(0, barWidth - filled)));
+  const bar =
+    chalk.green('█'.repeat(filled)) + chalk.gray('█'.repeat(Math.max(0, barWidth - filled)));
   logger.raw(`  Score: ${score}/100 ${bar}`);
 
   logger.raw('');
@@ -197,7 +212,12 @@ function printAnalysis(filePath: string, analysis: ContextAnalysis): void {
     logger.raw('');
     logger.raw(`  ${chalk.dim('Suggestions:')}`);
     for (const s of analysis.suggestions) {
-      const icon = s.severity === 'high' ? chalk.red('⚠') : s.severity === 'medium' ? chalk.yellow('ⓘ') : chalk.blue('ℹ');
+      const icon =
+        s.severity === 'high'
+          ? chalk.red('⚠')
+          : s.severity === 'medium'
+            ? chalk.yellow('ⓘ')
+            : chalk.blue('ℹ');
       logger.raw(`    ${icon} ${s.message}`);
     }
   }

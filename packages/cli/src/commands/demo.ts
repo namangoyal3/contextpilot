@@ -43,10 +43,18 @@ export function registerDemoCommand(program: Command): void {
       logger.success('Project scan complete!');
       logger.raw('');
       logger.raw(`  ${chalk.bold('Project:')}     ${project.name}`);
-      logger.raw(`  ${chalk.bold('Languages:')}   ${project.languages.map(l => chalk.cyan(l.name)).join(', ')}`);
-      logger.raw(`  ${chalk.bold('Frameworks:')}  ${project.frameworks.length > 0 ? project.frameworks.map(f => chalk.green(f.name)).join(', ') : chalk.dim('none')}`);
-      logger.raw(`  ${chalk.bold('Package:')}     ${chalk.yellow(project.packageManager || 'unknown')}`);
-      logger.raw(`  ${chalk.bold('Build:')}       ${chalk.magenta(project.buildTool || 'unknown')}`);
+      logger.raw(
+        `  ${chalk.bold('Languages:')}   ${project.languages.map(l => chalk.cyan(l.name)).join(', ')}`
+      );
+      logger.raw(
+        `  ${chalk.bold('Frameworks:')}  ${project.frameworks.length > 0 ? project.frameworks.map(f => chalk.green(f.name)).join(', ') : chalk.dim('none')}`
+      );
+      logger.raw(
+        `  ${chalk.bold('Package:')}     ${chalk.yellow(project.packageManager || 'unknown')}`
+      );
+      logger.raw(
+        `  ${chalk.bold('Build:')}       ${chalk.magenta(project.buildTool || 'unknown')}`
+      );
       logger.raw('');
 
       // Step 2: Generate
@@ -68,7 +76,12 @@ export function registerDemoCommand(program: Command): void {
       if (context.suggestions.length > 0) {
         logger.info('Improvement suggestions:');
         for (const s of context.suggestions) {
-          const icon = s.severity === 'high' ? chalk.red('⚠') : s.severity === 'medium' ? chalk.yellow('ⓘ') : chalk.blue('ℹ');
+          const icon =
+            s.severity === 'high'
+              ? chalk.red('⚠')
+              : s.severity === 'medium'
+                ? chalk.yellow('ⓘ')
+                : chalk.blue('ℹ');
           logger.raw(`  ${icon} ${s.message}`);
         }
         logger.raw('');
@@ -129,10 +142,14 @@ export function registerDemoCommand(program: Command): void {
       logger.raw(`  ${chalk.bold('ContextPilot')} just analyzed itself and generated:`);
       logger.raw(`  ${chalk.green('✓')} ${context.sections.length} context sections`);
       logger.raw(`  ${chalk.green('✓')} ${context.claudeMd.split('\n').length} lines of CLAUDE.md`);
-      logger.raw(`  ${chalk.green('✓')} ${context.cursorRules.split('\n').length} lines of .cursorrules`);
+      logger.raw(
+        `  ${chalk.green('✓')} ${context.cursorRules.split('\n').length} lines of .cursorrules`
+      );
       logger.raw(`  ${chalk.green('✓')} Coverage score: ${context.coverageScore}/100`);
       logger.raw(`  ${chalk.green('✓')} ${context.suggestions.length} improvement suggestions`);
       logger.raw('');
-      logger.success(`ContextPilot works! Run ${chalk.cyan('ctx init')} on your own project to get started.`);
+      logger.success(
+        `ContextPilot works! Run ${chalk.cyan('ctx init')} on your own project to get started.`
+      );
     });
 }

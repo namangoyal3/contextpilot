@@ -13,7 +13,9 @@ const program = new Command()
   .description('🧠 ContextPilot — AI Context Management Platform')
   .version('0.1.0')
   .usage('<command> [options]')
-  .addHelpText('after', `
+  .addHelpText(
+    'after',
+    `
 Examples:
   $ ctx init                          Generate context for current project
   $ ctx init --template react-spa     Use a specific template
@@ -21,7 +23,8 @@ Examples:
   $ ctx watch                         Watch files and auto-update context
   $ ctx dashboard                     Launch the web dashboard
   $ ctx demo                          Run ContextPilot on itself (self-demo)
-  `);
+  `
+  );
 
 registerInitCommand(program);
 registerAnalyzeCommand(program);

@@ -183,7 +183,7 @@ function generateAnalysisSuggestions(
       severity: 'high',
       category: 'missing',
       message: 'Missing project description',
-      details: 'Add a brief description of what the project does and who it\'s for.',
+      details: "Add a brief description of what the project does and who it's for.",
     });
   }
 
@@ -246,7 +246,8 @@ function generateAnalysisSuggestions(
       severity: 'high',
       category: 'incomplete',
       message: 'Context file is too short to be useful',
-      details: 'Aim for at least 30-50 lines covering project overview, tech stack, and conventions.',
+      details:
+        'Aim for at least 30-50 lines covering project overview, tech stack, and conventions.',
     });
   }
 
@@ -283,7 +284,9 @@ export function detectContextFiles(rootDir: string): Array<{ path: string; type:
       if (existsSync(fullPath) && statSync(fullPath).isFile()) {
         add(fullPath, candidate.type);
       }
-    } catch { /* unreadable — treat as absent */ }
+    } catch {
+      /* unreadable — treat as absent */
+    }
   }
 
   // `.cursor/rules/` is a directory of `.mdc` rule files, not a file itself.
@@ -298,7 +301,9 @@ export function detectContextFiles(rootDir: string): Array<{ path: string; type:
         }
       }
     }
-  } catch { /* unreadable — skip */ }
+  } catch {
+    /* unreadable — skip */
+  }
 
   return files;
 }

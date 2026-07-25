@@ -48,7 +48,9 @@ export function registerDashboardCommand(program: Command): void {
       const dashboardDir = resolve(__dirname, '..', '..', '..', 'dashboard');
       if (!existsSync(dashboardDir)) {
         logger.error(`Dashboard package not found at ${dashboardDir}`);
-        logger.info('The dashboard ships with the ContextPilot repository — run `ctx dashboard` from a checkout.');
+        logger.info(
+          'The dashboard ships with the ContextPilot repository — run `ctx dashboard` from a checkout.'
+        );
         process.exitCode = 1;
         return;
       }
@@ -98,7 +100,9 @@ export function registerDashboardCommand(program: Command): void {
           try {
             if (!statSync(path).isFile()) return false;
             const content = readFileSync(path);
-            res.writeHead(200, { 'Content-Type': MIME_TYPES[extname(path).toLowerCase()] || 'application/octet-stream' });
+            res.writeHead(200, {
+              'Content-Type': MIME_TYPES[extname(path).toLowerCase()] || 'application/octet-stream',
+            });
             res.end(content);
             return true;
           } catch {
@@ -181,9 +185,7 @@ export function resolveStaticPath(rootDir: string, requestUrl: string): string |
 /** Open a URL in the platform's default browser. */
 function openBrowser(url: string): void {
   const command =
-    process.platform === 'darwin' ? 'open'
-    : process.platform === 'win32' ? 'cmd'
-    : 'xdg-open';
+    process.platform === 'darwin' ? 'open' : process.platform === 'win32' ? 'cmd' : 'xdg-open';
   const args = process.platform === 'win32' ? ['/c', 'start', '""', url] : [url];
 
   const child = spawn(command, args, { stdio: 'ignore', detached: true });

@@ -34,7 +34,10 @@ describe('analyzeContextFile', () => {
   it('does not credit sections just because the file is markdown', () => {
     // Loose whole-document matching on `## ` and `build` scored every markdown
     // file 100/100, which made the analyzer useless.
-    const path = file('CLAUDE.md', '# Title\n\n## Notes\n\nSome prose about nothing in particular.\n');
+    const path = file(
+      'CLAUDE.md',
+      '# Title\n\n## Notes\n\nSome prose about nothing in particular.\n'
+    );
     const analysis = analyzeContextFile(path);
     expect(analysis.completenessScore).toBeLessThan(50);
     expect(analysis.missingSections.length).toBeGreaterThan(3);

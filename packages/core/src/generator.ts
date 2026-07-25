@@ -11,17 +11,15 @@ import { join, basename } from 'path';
 // ─── Context Section Generators ─────────────────────────────────────────────
 
 function generateProjectOverview(project: DetectedProject): ContextSection {
-  const lines: string[] = [
-    `# ${project.name}`,
-    '',
-  ];
+  const lines: string[] = [`# ${project.name}`, ''];
 
   // Describe what the project does based on detected frameworks
   const frameworkNames = project.frameworks.map(f => f.name);
   const langNames = project.languages.map(l => l.name).join(', ');
-  const desc = frameworkNames.length > 0
-    ? `${frameworkNames.join(' + ')} project built with ${langNames}`
-    : `Project built with ${langNames}`;
+  const desc =
+    frameworkNames.length > 0
+      ? `${frameworkNames.join(' + ')} project built with ${langNames}`
+      : `Project built with ${langNames}`;
 
   lines.push(desc);
 
@@ -38,10 +36,7 @@ function generateProjectOverview(project: DetectedProject): ContextSection {
 }
 
 function generateTechStack(project: DetectedProject): ContextSection {
-  const lines: string[] = [
-    '## Tech Stack',
-    '',
-  ];
+  const lines: string[] = ['## Tech Stack', ''];
 
   for (const lang of project.languages) {
     // `share` is the real fraction of source files; `confidence` is a detection
@@ -85,17 +80,19 @@ function generateTechStack(project: DetectedProject): ContextSection {
 }
 
 function generateCommands(project: DetectedProject): ContextSection {
-  const lines: string[] = [
-    '## Commands',
-    '',
-    '### Development',
-  ];
+  const lines: string[] = ['## Commands', '', '### Development'];
 
   // Common commands based on framework
-  if (project.frameworks.some(f => ['Next.js', 'Vite', 'React', 'Vue', 'Svelte', 'Angular', 'Nuxt', 'Astro'].includes(f.name))) {
+  if (
+    project.frameworks.some(f =>
+      ['Next.js', 'Vite', 'React', 'Vue', 'Svelte', 'Angular', 'Nuxt', 'Astro'].includes(f.name)
+    )
+  ) {
     lines.push('- `npm run dev` — Start development server');
     lines.push('- `npm run build` — Build for production');
-  } else if (project.frameworks.some(f => ['Express', 'NestJS', 'Fastify', 'Hono'].includes(f.name))) {
+  } else if (
+    project.frameworks.some(f => ['Express', 'NestJS', 'Fastify', 'Hono'].includes(f.name))
+  ) {
     lines.push('- `npm run dev` — Start dev server with hot reload');
     lines.push('- `npm run build` — Compile TypeScript');
     lines.push('- `npm start` — Start production server');
@@ -125,12 +122,7 @@ function generateCommands(project: DetectedProject): ContextSection {
 }
 
 function generateArchitecture(project: DetectedProject): ContextSection {
-  const lines: string[] = [
-    '## Architecture',
-    '',
-    '### Directory Structure',
-    '```',
-  ];
+  const lines: string[] = ['## Architecture', '', '### Directory Structure', '```'];
 
   // Collect tree entries first so the last one can use the closing connector.
   const entries: string[] = [];
@@ -175,43 +167,40 @@ function generateArchitecture(project: DetectedProject): ContextSection {
 
 function describeSourceDir(dir: string): string {
   const descriptions: Record<string, string> = {
-    'components': 'Reusable UI components',
-    'pages': 'Page-level components and routing',
-    'app': 'Application-level code',
-    'features': 'Feature-specific modules',
-    'hooks': 'Custom React hooks',
-    'utils': 'Utility functions',
-    'lib': 'Library code and configurations',
-    'api': 'API routes and handlers',
-    'routes': 'Route definitions',
-    'controllers': 'Request handlers',
-    'models': 'Data models and schemas',
-    'services': 'Business logic services',
-    'middleware': 'Express/Next.js middleware',
-    'styles': 'CSS and style files',
-    'assets': 'Static assets (images, fonts)',
-    'public': 'Public assets',
-    'types': 'TypeScript type definitions',
-    'constants': 'Constants and enums',
-    'config': 'Configuration files',
-    'db': 'Database migrations and schemas',
-    'schemas': 'Validation schemas',
-    'stores': 'State management stores',
-    'state': 'State management',
-    'layouts': 'Layout components',
-    'providers': 'Context providers',
-    'helpers': 'Helper functions',
-    'errors': 'Error handling',
-    'validators': 'Input validation',
+    components: 'Reusable UI components',
+    pages: 'Page-level components and routing',
+    app: 'Application-level code',
+    features: 'Feature-specific modules',
+    hooks: 'Custom React hooks',
+    utils: 'Utility functions',
+    lib: 'Library code and configurations',
+    api: 'API routes and handlers',
+    routes: 'Route definitions',
+    controllers: 'Request handlers',
+    models: 'Data models and schemas',
+    services: 'Business logic services',
+    middleware: 'Express/Next.js middleware',
+    styles: 'CSS and style files',
+    assets: 'Static assets (images, fonts)',
+    public: 'Public assets',
+    types: 'TypeScript type definitions',
+    constants: 'Constants and enums',
+    config: 'Configuration files',
+    db: 'Database migrations and schemas',
+    schemas: 'Validation schemas',
+    stores: 'State management stores',
+    state: 'State management',
+    layouts: 'Layout components',
+    providers: 'Context providers',
+    helpers: 'Helper functions',
+    errors: 'Error handling',
+    validators: 'Input validation',
   };
   return descriptions[dir] || `${dir} module`;
 }
 
 function generateConventions(project: DetectedProject): ContextSection {
-  const lines: string[] = [
-    '## Coding Conventions',
-    '',
-  ];
+  const lines: string[] = ['## Coding Conventions', ''];
 
   // Language-specific conventions
   if (project.languages.some(l => l.name === 'TypeScript')) {
@@ -235,8 +224,12 @@ function generateConventions(project: DetectedProject): ContextSection {
   }
 
   lines.push('');
-  lines.push('- **File Naming:** `kebab-case` for files, `PascalCase` for components, `camelCase` for functions/variables.');
-  lines.push('- **Testing:** Unit tests alongside source files. Integration tests in `tests/` directory.');
+  lines.push(
+    '- **File Naming:** `kebab-case` for files, `PascalCase` for components, `camelCase` for functions/variables.'
+  );
+  lines.push(
+    '- **Testing:** Unit tests alongside source files. Integration tests in `tests/` directory.'
+  );
   lines.push('- **Commits:** Conventional commits (`feat:`, `fix:`, `refactor:`, `docs:`).');
 
   return {
@@ -248,11 +241,7 @@ function generateConventions(project: DetectedProject): ContextSection {
 }
 
 function generateGuardrails(project: DetectedProject): ContextSection {
-  const lines: string[] = [
-    '## Guardrails',
-    '',
-    '### DO NOT:',
-  ];
+  const lines: string[] = ['## Guardrails', '', '### DO NOT:'];
 
   lines.push('- Add new dependencies without explicit approval');
   lines.push('- Modify configuration files without user confirmation');
@@ -276,10 +265,7 @@ function generateGuardrails(project: DetectedProject): ContextSection {
 }
 
 function generateReferences(project: DetectedProject): ContextSection {
-  const lines: string[] = [
-    '## References',
-    '',
-  ];
+  const lines: string[] = ['## References', ''];
 
   if (project.frameworks.some(f => f.name === 'Next.js')) {
     lines.push('- @docs/api-routes.md — Read when building API endpoints');
@@ -359,9 +345,10 @@ function generateClaudeMd(
 
   for (const section of orderSections(sections)) {
     // Skip the project overview title since we already have the header
-    const content = section.id === 'project-overview'
-      ? section.content.split('\n').slice(2).join('\n').trim()
-      : section.content;
+    const content =
+      section.id === 'project-overview'
+        ? section.content.split('\n').slice(2).join('\n').trim()
+        : section.content;
     lines.push(content);
     lines.push('');
   }
@@ -419,18 +406,18 @@ function generateCursorRules(sections: ContextSection[], project: DetectedProjec
 function calculateCoverage(project: DetectedProject): number {
   let score = 0;
   const checks = [
-    project.languages.length > 0,              // +15
-    project.frameworks.length > 0,              // +15
-    project.buildTool,                          // +10
-    project.testFramework,                      // +10
-    project.linter,                             // +5
-    project.formatter,                          // +5
-    project.structure.hasSrcDir,                // +10
-    project.structure.hasTestsDir,              // +10
-    project.structure.hasDocsDir,               // +5
-    project.structure.hasCiConfig,              // +5
-    project.structure.hasDockerConfig,          // +5
-    project.packageManager,                     // +5
+    project.languages.length > 0, // +15
+    project.frameworks.length > 0, // +15
+    project.buildTool, // +10
+    project.testFramework, // +10
+    project.linter, // +5
+    project.formatter, // +5
+    project.structure.hasSrcDir, // +10
+    project.structure.hasTestsDir, // +10
+    project.structure.hasDocsDir, // +5
+    project.structure.hasCiConfig, // +5
+    project.structure.hasDockerConfig, // +5
+    project.packageManager, // +5
   ];
 
   const weights = [15, 15, 10, 10, 5, 5, 10, 10, 5, 5, 5, 5];
@@ -441,7 +428,10 @@ function calculateCoverage(project: DetectedProject): number {
   return Math.min(score, 100);
 }
 
-function generateSuggestions(project: DetectedProject, sections: ContextSection[]): ContextSuggestion[] {
+function generateSuggestions(
+  project: DetectedProject,
+  sections: ContextSection[]
+): ContextSuggestion[] {
   const suggestions: ContextSuggestion[] = [];
 
   if (!project.structure.hasTestsDir) {
