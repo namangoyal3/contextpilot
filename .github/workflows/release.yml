@@ -62,11 +62,53 @@ jobs:
         if: github.event_name == 'workflow_dispatch' && inputs.dry_run
         run: pnpm -r --filter '!@contextpilot/dashboard' publish --access public --no-git-checks --dry-run
 
+      # Tagging a release should not hard-fail just because npm credentials are
+      # not configured yet — the tag, the build and the GitHub Release are still
+      # valid. Skip loudly instead, and publish as soon as the secret exists.
+      - name: Check for npm credentials
+        id: npm_auth
+        env:
+          NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: |
+          if [ -n "$NPM_TOKEN" ]; then
+            echo "available=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "available=false" >> "$GITHUB_OUTPUT"
+            echo "::warning::NPM_TOKEN is not set — skipping the npm publish step."
+            {
+              echo "### npm publish skipped"
+              echo
+              echo "\`NPM_TOKEN\` is not configured, so nothing was published to npm."
+              echo "Add the secret and re-run this workflow to publish \`$GITHUB_REF_NAME\`."
+            } >> "$GITHUB_STEP_SUMMARY"
+          fi
+
       # `pnpm publish` rewrites the `workspace:*` dependency on @contextpilot/core
       # into the real version range; `npm publish` would ship it verbatim and
       # every install would fail.
       - name: Publish
-        if: github.event_name == 'push' || !inputs.dry_run
+        if: |
+          steps.npm_auth.outputs.available == 'true' &&
+          (github.event_name == 'push' || !inputs.dry_run)
         run: pnpm -r --filter '!@contextpilot/dashboard' publish --access public --no-git-checks
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+
+      # Attach the tarballs to the run so a tagged build is installable even
+      # before the packages reach npm.
+      - name: Pack tarballs
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: |
+          mkdir -p dist-artifacts
+          for pkg in core cli; do
+            (cd "packages/$pkg" && pnpm pack)
+            mv "packages/$pkg"/*.tgz dist-artifacts/
+          done
+          ls -la dist-artifacts
+
+      - name: Upload tarballs
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: actions/upload-artifact@v4
+        with:
+          name: packages-${{ github.ref_name }}
+          path: dist-artifacts/*.tgz
