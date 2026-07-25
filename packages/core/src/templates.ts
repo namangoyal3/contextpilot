@@ -294,9 +294,15 @@ export class TemplateEngine {
    * Find templates that match the given frameworks (sorted by priority)
    */
   findMatching(frameworks: string[]): ContextTemplate[] {
+    // An empty string is a substring of everything, so it would match every
+    // template. Drop blanks before comparing.
+    const names = frameworks.map(f => f.trim().toLowerCase()).filter(Boolean);
+    if (names.length === 0) return [];
+
     const results: ContextTemplate[] = [];
     for (const tpl of this.templates.values()) {
-      if (tpl.targets.some(t => frameworks.some(f => f.includes(t) || t.includes(f)))) {
+      const targets = tpl.targets.map(t => t.toLowerCase());
+      if (targets.some(t => names.some(f => f.includes(t) || t.includes(f)))) {
         results.push(tpl);
       }
     }
@@ -314,16 +320,25 @@ export class TemplateEngine {
    * Apply variables to a template
    */
   applyTemplate(template: ContextTemplate, variables: Record<string, string>): string {
-    let content = template.content;
-    for (const [key, value] of Object.entries(variables)) {
-      content = content.replace(new RegExp(`\\{\\{${key}\\}\\}`, 'g'), value);
+    const missing = template.requiredVariables.filter(
+      key => variables[key] === undefined || variables[key] === ''
+    );
+    if (missing.length > 0) {
+      throw new Error(
+        `Template "${template.id}" is missing required variable(s): ${missing.join(', ')}`
+      );
     }
-    // Fill in template defaults for any remaining template variables
-    const allVars = { ...template.optionalVariables, ...variables };
-    for (const [key, value] of Object.entries(allVars)) {
-      content = content.replace(new RegExp(`\\{\\{${key}\\}\\}`, 'g'), value);
-    }
-    return content;
+
+    // Caller-supplied values win over the template's defaults.
+    const allVars: Record<string, string> = { ...template.optionalVariables, ...variables };
+
+    // A single pass over every `{{name}}` placeholder. Building a regex per key
+    // would let a variable name containing regex metacharacters change what gets
+    // matched, and `String.replace` would interpret `$&` / `$1` inside a *value*
+    // as a substitution pattern. A replacer function avoids both.
+    return template.content.replace(/\{\{\s*([\w.-]+)\s*\}\}/g, (match, key: string) =>
+      Object.prototype.hasOwnProperty.call(allVars, key) ? allVars[key] : match
+    );
   }
 
   /**

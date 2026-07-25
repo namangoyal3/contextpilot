@@ -12,16 +12,29 @@ export function registerDemoCommand(program: Command): void {
   program
     .command('demo')
     .description('Run ContextPilot on itself to demonstrate capabilities')
+    .argument('[path]', 'Project to scan (defaults to the ContextPilot checkout)')
     .option('-o, --output <path>', 'Output directory for demo artifacts', 'demo-output')
     .option('--dry-run', 'Show output without writing files', false)
-    .action(async (opts: { output: string; dryRun: boolean }) => {
+    .action(async (projectPath: string | undefined, opts: { output: string; dryRun: boolean }) => {
       logger.section('ContextPilot — Self-Demonstration');
 
-      // Find the contextpilot project root
-      const projectRoot = resolve(__dirname, '..', '..', '..', '..');
+      // packages/cli/dist → repository root. Only valid inside a checkout, so
+      // fall back to the working directory when the layout does not match.
+      const checkoutRoot = resolve(__dirname, '..', '..', '..', '..');
+      const projectRoot = projectPath
+        ? resolve(projectPath)
+        : existsSync(join(checkoutRoot, 'pnpm-workspace.yaml'))
+          ? checkoutRoot
+          : process.cwd();
       const outputDir = resolve(process.cwd(), opts.output);
 
-      logger.info(`Scanning ContextPilot itself at: ${chalk.bold(projectRoot)}`);
+      if (!existsSync(projectRoot)) {
+        logger.error(`Directory not found: ${projectRoot}`);
+        process.exitCode = 1;
+        return;
+      }
+
+      logger.info(`Scanning: ${chalk.bold(projectRoot)}`);
       logger.raw('');
 
       // Step 1: Scan
@@ -70,7 +83,9 @@ export function registerDemoCommand(program: Command): void {
       if (context.claudeMd.split('\n').length > 20) {
         logger.raw(`  ${chalk.dim('... and more')}`);
       }
-      logger.raw('');        // Write output files if requested
+      logger.raw('');
+
+      // Write output files if requested
       if (!opts.dryRun) {
         if (!existsSync(outputDir)) {
           mkdirSync(outputDir, { recursive: true });
@@ -84,12 +99,12 @@ export function registerDemoCommand(program: Command): void {
             {
               project: {
                 name: project.name,
-                languages: project.languages.map((l: any) => l.name),
-                frameworks: project.frameworks.map((f: any) => f.name),
+                languages: project.languages.map(l => l.name),
+                frameworks: project.frameworks.map(f => f.name),
                 packageManager: project.packageManager,
               },
               coverageScore: context.coverageScore,
-              sections: context.sections.map((s: any) => ({
+              sections: context.sections.map(s => ({
                 title: s.title,
                 priority: s.priority,
               })),

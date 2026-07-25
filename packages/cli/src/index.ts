@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 
 import { Command } from 'commander';
+import { logger } from './utils/logger.js';
 import { registerInitCommand } from './commands/init.js';
 import { registerAnalyzeCommand } from './commands/analyze.js';
 import { registerWatchCommand } from './commands/watch.js';
@@ -28,8 +29,29 @@ registerWatchCommand(program);
 registerDashboardCommand(program);
 registerDemoCommand(program);
 
-program.parse(process.argv);
+program.showHelpAfterError();
 
-if (!process.argv.slice(2).length) {
+// Bare `ctx` is a request for help, not an error. Commander's default is to
+// treat the missing subcommand as a usage error — help on stderr, exit 1 — and
+// the previous `outputHelp()` call after `parse()` never ran, because `parse()`
+// exits the process first.
+if (process.argv.slice(2).length === 0) {
   program.outputHelp();
+  process.exit(0);
 }
+
+// Command actions are async, so a rejection lands here rather than propagating
+// out of `parse()`. Without these the process would exit 0 after an error.
+process.on('unhandledRejection', (reason: unknown) => {
+  logger.error(reason instanceof Error ? reason.message : String(reason));
+  process.exit(1);
+});
+process.on('uncaughtException', (err: Error) => {
+  logger.error(err.message);
+  process.exit(1);
+});
+
+program.parseAsync(process.argv).catch((err: unknown) => {
+  logger.error(err instanceof Error ? err.message : String(err));
+  process.exit(1);
+});

@@ -1,7 +1,7 @@
 import { Command } from 'commander';
 import { logger } from '../utils/logger.js';
 import { scanProject, generateContext } from '@contextpilot/core';
-import { writeFileSync } from 'fs';
+import { writeFileSync, readFileSync, existsSync } from 'fs';
 import { resolve, join } from 'path';
 import chalk from 'chalk';
 import chokidar from 'chokidar';
@@ -13,10 +13,27 @@ export function registerWatchCommand(program: Command): void {
     .description('Watch project for changes and auto-update context files')
     .argument('[path]', 'Path to the project', '.')
     .option('--debounce <ms>', 'Debounce time in milliseconds', '2000')
-    .option('--no-initial', 'Skip initial context generation', false)
-    .action(async (projectPath: string, opts: { debounce: string; initial: boolean }) => {
+    // As with `init`, an explicit `false` default inverted the flag and meant
+    // the initial generation never ran.
+    .option('--no-initial', 'Skip initial context generation')
+    .option('-f, --force', 'Overwrite existing context files on every run', false)
+    .action(async (projectPath: string, opts: { debounce: string; initial: boolean; force: boolean }) => {
       const rootDir = resolve(projectPath);
-      const debounceMs = parseInt(opts.debounce, 10);
+
+      if (!existsSync(rootDir)) {
+        logger.error(`Directory not found: ${rootDir}`);
+        process.exitCode = 1;
+        return;
+      }
+
+      const debounceMs = Number.parseInt(opts.debounce, 10);
+      // `setTimeout(fn, NaN)` fires immediately, turning a typo into a
+      // regeneration storm.
+      if (!Number.isFinite(debounceMs) || debounceMs < 0) {
+        logger.error(`Invalid --debounce value: ${opts.debounce} (expected a non-negative number of milliseconds)`);
+        process.exitCode = 1;
+        return;
+      }
 
       logger.section('ContextPilot — Watch Mode');
       logger.info(`Watching: ${chalk.bold(rootDir)}`);
@@ -24,15 +41,21 @@ export function registerWatchCommand(program: Command): void {
       logger.raw(`  ${chalk.dim('Press Ctrl+C to stop')}`);
       logger.raw('');
 
-      // Watch key config files
+      // Watch key config files. Negations must not go through `join` — it turns
+      // `!node_modules/**` into a literal path segment named `!node_modules`,
+      // so those entries watched nothing and excluded nothing. Exclusions are
+      // handled by `ignored` below.
       const watchPatterns = [
         join(rootDir, 'package.json'),
         join(rootDir, 'tsconfig.json'),
-        join(rootDir, 'src/**/*'),
-        join(rootDir, '!node_modules/**'),
-        join(rootDir, '!dist/**'),
-        join(rootDir, '!.git/**'),
-      ];
+        join(rootDir, 'src'),
+      ].filter(existsSync);
+
+      if (watchPatterns.length === 0) {
+        logger.error('Nothing to watch — no package.json, tsconfig.json or src/ found.');
+        process.exitCode = 1;
+        return;
+      }
 
       let debounceTimer: ReturnType<typeof setTimeout> | null = null;
 
@@ -45,12 +68,29 @@ export function registerWatchCommand(program: Command): void {
           const project = await scanProject(rootDir);
           const context = generateContext(project);
 
-          // Write updated context files
-          writeFileSync(join(rootDir, 'CLAUDE.md'), context.claudeMd, 'utf-8');
-          writeFileSync(join(rootDir, '.cursorrules'), context.cursorRules, 'utf-8');
+          const targets = [
+            { path: join(rootDir, 'CLAUDE.md'), content: context.claudeMd, label: 'CLAUDE.md' },
+            { path: join(rootDir, '.cursorrules'), content: context.cursorRules, label: '.cursorrules' },
+          ];
+
+          const updated: string[] = [];
+          const kept: string[] = [];
+          for (const target of targets) {
+            // Watch mode reruns unattended; overwriting a hand-edited file on
+            // every keystroke would quietly erase the author's work.
+            if (!opts.force && existsSync(target.path) && !isGenerated(target.path)) {
+              kept.push(target.label);
+              continue;
+            }
+            writeFileSync(target.path, target.content, 'utf-8');
+            updated.push(target.label);
+          }
 
           spinner.succeed(`Context updated — Score: ${context.coverageScore}/100`);
-          logger.raw(`  ${chalk.dim('Files:')} CLAUDE.md, .cursorrules`);
+          if (updated.length > 0) logger.raw(`  ${chalk.dim('Files:')} ${updated.join(', ')}`);
+          if (kept.length > 0) {
+            logger.raw(`  ${chalk.dim('Kept (hand-edited, use --force to overwrite):')} ${kept.join(', ')}`);
+          }
         } catch (err) {
           spinner.fail(`Regeneration failed: ${err instanceof Error ? err.message : 'Unknown'}`);
         }
@@ -77,14 +117,23 @@ export function registerWatchCommand(program: Command): void {
       });
 
       // Handle cleanup
-      process.on('SIGINT', () => {
-        logger.info('\nShutting down watcher...');
-        watcher.close();
-        process.exit(0);
-      });
-      process.on('SIGTERM', () => {
-        watcher.close();
-        process.exit(0);
-      });
+      const shutdown = (announce: boolean) => () => {
+        if (debounceTimer) clearTimeout(debounceTimer);
+        if (announce) logger.info('\nShutting down watcher...');
+        // `close()` is async — exiting before it settles can leave inotify
+        // watches behind.
+        void watcher.close().finally(() => process.exit(0));
+      };
+      process.on('SIGINT', shutdown(true));
+      process.on('SIGTERM', shutdown(false));
     });
+}
+
+/** True when the file carries the marker ContextPilot writes into its output. */
+function isGenerated(filePath: string): boolean {
+  try {
+    return readFileSync(filePath, 'utf-8').slice(0, 500).includes('ContextPilot');
+  } catch {
+    return false;
+  }
 }

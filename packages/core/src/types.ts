@@ -32,7 +32,12 @@ export interface Language {
   name: string;
   version?: string;
   files: string[];
-  confidence: number; // 0-1
+  /** Number of source files matching this language */
+  fileCount: number;
+  /** Fraction of the project's source files written in this language (0-1) */
+  share: number;
+  /** How sure the detector is that this language is in use (0-1) */
+  confidence: number;
 }
 
 export interface Framework {
@@ -49,6 +54,7 @@ export interface ProjectStructure {
   hasCiConfig: boolean;
   hasDockerConfig: boolean;
   topLevelDirs: string[];
+  /** Source subdirectories, relative to the project root (e.g. `src/components`) */
   sourceDirs: string[];
 }
 

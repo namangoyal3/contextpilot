@@ -2,13 +2,14 @@
   "name": "@contextpilot/dashboard",
   "version": "0.1.0",
   "private": true,
-  "description": "Web dashboard for ContextPilot — visualize and manage AI context",
+  "description": "Web dashboard for ContextPilot \u2014 visualize and manage AI context",
   "type": "module",
   "scripts": {
     "dev": "vite --port 4040",
     "build": "tsc && vite build",
     "preview": "vite preview",
-    "clean": "rm -rf dist"
+    "clean": "rm -rf dist",
+    "lint": "prettier --check \"src/**/*.{ts,tsx}\""
   },
   "dependencies": {
     "react": "^18.3.0",
