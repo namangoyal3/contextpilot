@@ -6,7 +6,15 @@ name: Cut Release
 # This exists as a workflow rather than a local `git tag && git push` so the
 # release can be cut from anywhere with repository access — the job's
 # GITHUB_TOKEN carries the `contents: write` permission it needs.
+# Two ways in, because not every environment can do both:
+#   - Manual dispatch, when you have Actions write access.
+#   - Pushing a `release/vX.Y.Z` branch, which works anywhere you can push.
+#     The branch name carries the version, and the job validates it against the
+#     package manifests before doing anything.
 on:
+  push:
+    branches:
+      - 'release/v*'
   workflow_dispatch:
     inputs:
       version:
@@ -31,6 +39,22 @@ jobs:
         with:
           fetch-depth: 0
 
+      # A push to `release/v0.1.0` releases 0.1.0; a manual run uses its input.
+      - name: Resolve the version being released
+        id: v
+        run: |
+          if [ "${{ github.event_name }}" = "push" ]; then
+            VERSION="${GITHUB_REF_NAME#release/v}"
+          else
+            VERSION="${{ inputs.version }}"
+          fi
+          if ! printf '%s' "$VERSION" | grep -qE '^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$'; then
+            echo "::error::'$VERSION' is not a valid semantic version"
+            exit 1
+          fi
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "Releasing $VERSION"
+
       - name: Setup pnpm
         uses: pnpm/action-setup@v4
 
@@ -52,7 +76,7 @@ jobs:
 
       - name: Verify the requested version matches the packages
         run: |
-          WANT="${{ inputs.version }}"
+          WANT="${{ steps.v.outputs.version }}"
           for pkg in cli core; do
             GOT=$(node -p "require('./packages/$pkg/package.json').version")
             if [ "$WANT" != "$GOT" ]; then
@@ -64,8 +88,8 @@ jobs:
 
       - name: Fail if the tag already exists
         run: |
-          if git rev-parse "v${{ inputs.version }}" >/dev/null 2>&1; then
-            echo "::error::Tag v${{ inputs.version }} already exists — bump the version instead of retagging"
+          if git rev-parse "v${{ steps.v.outputs.version }}" >/dev/null 2>&1; then
+            echo "::error::Tag v${{ steps.v.outputs.version }} already exists — bump the version instead of retagging"
             exit 1
           fi
 
@@ -91,13 +115,13 @@ jobs:
 
       - name: Extract release notes from the changelog
         run: |
-          awk -v ver="${{ inputs.version }}" '
+          awk -v ver="${{ steps.v.outputs.version }}" '
             $0 ~ "^## \\[" ver "\\]" { capture = 1; next }
             capture && /^## \[/ { exit }
             capture { print }
           ' CHANGELOG.md > release-notes.md
           if [ ! -s release-notes.md ]; then
-            echo "No changelog entry found for ${{ inputs.version }}." > release-notes.md
+            echo "No changelog entry found for ${{ steps.v.outputs.version }}." > release-notes.md
           fi
           cat release-notes.md
 
@@ -105,13 +129,13 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "v${{ inputs.version }}" \
+          gh release create "v${{ steps.v.outputs.version }}" \
             --target "${{ github.sha }}" \
-            --title "v${{ inputs.version }}" \
+            --title "v${{ steps.v.outputs.version }}" \
             --notes-file release-notes.md \
             ${{ inputs.draft && '--draft' || '' }} \
             dist-artifacts/*.tgz
 
-          echo "### Released v${{ inputs.version }}" >> "$GITHUB_STEP_SUMMARY"
+          echo "### Released v${{ steps.v.outputs.version }}" >> "$GITHUB_STEP_SUMMARY"
           echo "" >> "$GITHUB_STEP_SUMMARY"
-          gh release view "v${{ inputs.version }}" --json url --jq .url >> "$GITHUB_STEP_SUMMARY"
+          gh release view "v${{ steps.v.outputs.version }}" --json url --jq .url >> "$GITHUB_STEP_SUMMARY"
